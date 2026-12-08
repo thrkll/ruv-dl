@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<!--
+  used by bridge.js
+  messages: fetch / pull / abort in, head / chunk / end / error out
+  if you edit the script, update the hash in the CSP (test checks it)
+-->
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-H6j8ONxN2DqoJS4c5Jnd9SMyo+CteOZEsn+hrOfLf3g='; connect-src https://*.ruv.is https://*.akamaized.net">
+<meta name="referrer" content="no-referrer">
+<title>ruv-dl</title>
+<script>
+'use strict';
+// The bodies of statuses that may not have one are dropped
+const NULL_BODY = [101, 103, 204, 205, 304];
+
+function serve(port) {
+  const jobs = new Map();  // id -> { controller, reader }
+  const send = (msg, transfer) => port.postMessage(msg, transfer || []);
+  const fail = (id, err) => {
+    jobs.delete(id);
+    send({ type: 'error', id, name: err && err.name || 'TypeError', message: err && err.message || String(err) });
+  };
+
+  async function start({ id, url, init }) {
+    const controller = new AbortController();
+    jobs.set(id, { controller, reader: null });
+    try {
+      if (!/^https:\/\//i.test(url)) throw new TypeError('Only https URLs');
+      const res = await fetch(url, {
+        ...init, signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer',
+      });
+      const job = jobs.get(id);
+      if (!job) return void res.body?.cancel();  // aborted while waiting
+      if (NULL_BODY.includes(res.status) || !res.body) {
+        res.body?.cancel();
+        jobs.delete(id);
+        send({ type: 'head', id, status: res.status, statusText: res.statusText, headers: [...res.headers], empty: true });
+        return;
+      }
+      job.reader = res.body.getReader();
+      send({ type: 'head', id, status: res.status, statusText: res.statusText, headers: [...res.headers] });
+    } catch (err) {
+      if (jobs.has(id)) fail(id, err);
+    }
+  }
+
+  async function pull({ id }) {
+    const job = jobs.get(id);
+    if (!job?.reader) return;
+    try {
+      const { done, value } = await job.reader.read();
+      if (!jobs.has(id)) return;
+      if (done) {
+        jobs.delete(id);
+        send({ type: 'end', id });
+        return;
+      }
+      // Hand the bytes over instead of copying them
+      const whole = value.byteOffset === 0 && value.byteLength === value.buffer.byteLength;
+      const chunk = whole ? value.buffer : value.slice().buffer;
+      send({ type: 'chunk', id, chunk }, [chunk]);
+    } catch (err) {
+      if (jobs.has(id)) fail(id, err);
+    }
+  }
+
+  function abort({ id }) {
+    const job = jobs.get(id);
+    if (!job) return;
+    jobs.delete(id);
+    job.controller.abort();
+  }
+
+  port.onmessage = ({ data }) => {
+    if (data?.type === 'fetch') start(data);
+    else if (data?.type === 'pull') pull(data);
+    else if (data?.type === 'abort') abort(data);
+  };
+}
+
+// Only the page that holds this frame can hand over the port
+addEventListener('message', event => {
+  if (event.source !== parent || event.data !== 'ruv-dl-port' || !event.ports[0]) return;
+  serve(event.ports[0]);
+});
+parent.postMessage('ruv-dl-fetcher-ready', '*');
+</script>
