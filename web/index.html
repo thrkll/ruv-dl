@@ -453,8 +453,8 @@
         <h3>Og er þetta bara löglegt?</h3>
         <p>Já (líklega). Skv. höfundaréttarlögum er einstaklingum heimilt að gera eintök af birtu verki til einkanota, enda sé það ekki gert í fjárhagslegum tilgangi. Ekki má nota slík eintök í neinu öðru skyni. En hvað veit ég? Þetta er á milli þín og RÚV 🤝 Þú berð sjálf/ur ábyrgð á því hvernig þú notar efnið og ef þú ert í vafa er best að kynna sér skilmála RÚV.</p>
 
-        <h3>Hvernig getur vefsíða sótt efni af öðrum vef?</h3>
-        <p>Vafrar banna vefsíðum oft að lesa gögn af öðrum vefjum. Vefþjónn getur þó veitt leyfi fyrir því með svokölluðum CORS-hausum (Cross-Origin Resource Sharing). Þjónar RÚV senda hausinn <code>Access-Control-Allow-Origin</code>, sem leyfir öðrum vefsíðum að lesa efnið, til dæmis svo hægt sé að spila það á öðrum vefsíðum. Ef RÚV breytir þeirri stillingu hættir þessi síða að virka. En pls ekki. 🙏</p>
+        <h3>Getur þetta hætt að virka?</h3>
+        <p>Já. Síðan reiðir sig á hvernig uppsetning á þjónum RÚV er, svo ef RÚV breytir uppsetningu gæti síðan hætt að virka.</p>
 
         <h3>Hvernig er efnið sett saman?</h3>
         <p>RÚV sendir efni út með HLS (HTTP Live Streaming) og <code>.m3u8</code> playlist sem vísar á hundruð stuttra búta, um sex sekúndur hver, í mismunandi gæðum. ruv-dl les listann, sækir bútana í réttri röð, nokkra í einu, og breytir þeim úr MPEG-TS í MP4 með js-safninu mux.js og sérsmíðuðum muxing kóða. Mynd og hljóð eru afrituð óbreytt og ekki endurkóðuð með neinum hætti, svo engin gæði tapast.</p>
@@ -467,7 +467,7 @@
         <p>Í Chrome og Edge (Chromium-vafrar) er skráin skrifuð beint á diskinn á tölvunni þinni í gegnum File System Access API, svo efnið tekur lítið minni í vafranum. Aðrir vafrar (Firefox, Safari o.fl.) safna skránni saman í minni (sem <code>Blob</code>) og henni er svo halað niður eins og hverri annarri skrá.</p>
 
         <h3>Öryggi</h3>
-        <p>Síðan er bundin öryggisstefnu (Content Security Policy) sem leyfir aðeins tengingar við RÚV (<code>*.ruv.is</code> og <code>*.akamaized.net</code>) og Cloudflare. Föst útgáfa af mux.js er sótt og vafrinn ber það saman við þekkt fingrafar (Subresource Integrity) áður en það fær að keyra. Allur kóðinn er aðgengilegur á <a class="gh" href="https://github.com/thrkll/ruv-dl"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><use href="#gh-mark"/></svg><span>thrkll/ruv-dl</span></a>.</p>
+        <p>Síðan er bundin öryggisstefnu (Content Security Policy) sem leyfir aðeins tengingar við RÚV (<code>*.ruv.is</code> og <code>*.akamaized.net</code>) og Cloudflare. Beiðnir til RÚV fara í gegnum sandboxed iframe sem hefur engan aðgang að síðunni sjálfri. Föst útgáfa af mux.js er sótt og vafrinn ber það saman við þekkt fingrafar (Subresource Integrity) áður en það fær að keyra. Allur kóðinn er aðgengilegur á <a class="gh" href="https://github.com/thrkll/ruv-dl"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><use href="#gh-mark"/></svg><span>thrkll/ruv-dl</span></a>.</p>
       </div>
 
       <div data-lang-block="en" lang="en" hidden>
@@ -489,8 +489,8 @@
         <h3>So is this even legal?</h3>
         <p>Yes (probably). Under copyright law, individuals may make copies of a published work for private use only, as long as it is not done for financial gain. Such copies may not be used for anything else. But what do I know? This is between you and RÚV 🤝 You are responsible for how you use the content, and if in doubt, it is best to check RÚV's terms.</p>
 
-        <h3>How can a website fetch content from another site?</h3>
-        <p>Browsers often stop websites from reading data from other sites. A server can allow it with so-called CORS headers (Cross-Origin Resource Sharing). RÚV's servers send the <code>Access-Control-Allow-Origin</code> header, which lets other websites read the content, for example so it can be played on other websites. If RÚV changes that setting, this page stops working. But please don’t. 🙏</p>
+        <h3>Can this stop working?</h3>
+        <p>Yes. The page depends on how RÚV's servers are set up, so if RÚV changes that setup, the page may stop working.</p>
 
         <h3>How is the file put together?</h3>
         <p>RÚV streams its content with HLS (HTTP Live Streaming) and a <code>.m3u8</code> playlist that points to hundreds of short segments, about six seconds each, in different qualities. The page reads the playlist, fetches the segments in order, a few at a time, and converts them from MPEG-TS to MP4 with the JS library mux.js and custom-built muxing code. Video and audio are copied as they are and not re-encoded in any way, so no quality is lost.</p>
@@ -503,7 +503,7 @@
         <p>In Chrome and Edge the file is then written straight to the disk on your computer through the File System Access API, so the content takes up little memory in the browser. Other browsers (Firefox, Safari etc.) collect the file in memory (as a <code>Blob</code>), which is then downloaded like any other file.</p>
 
         <h3>Security</h3>
-        <p>The page is bound by a Content Security Policy that only allows connections to RÚV (<code>*.ruv.is</code> and <code>*.akamaized.net</code>) and Cloudflare. A fixed version of mux.js is loaded, and the browser checks it against a known fingerprint (Subresource Integrity) before it may run. All the code is open at <a class="gh" href="https://github.com/thrkll/ruv-dl"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><use href="#gh-mark"/></svg><span>thrkll/ruv-dl</span></a>.</p>
+        <p>The page is bound by a Content Security Policy that only allows connections to RÚV (<code>*.ruv.is</code> and <code>*.akamaized.net</code>) and Cloudflare. Requests to RÚV run in an isolated, sandboxed frame with no access to the page itself. A fixed version of mux.js is loaded, and the browser checks it against a known fingerprint (Subresource Integrity) before it may run. All the code is open at <a class="gh" href="https://github.com/thrkll/ruv-dl"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><use href="#gh-mark"/></svg><span>thrkll/ruv-dl</span></a>.</p>
       </div>
     </details>
   </footer>

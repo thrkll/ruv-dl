@@ -4,6 +4,10 @@ import {
   isMediaPlaylist, downloadHls, getFileExtras, fileTitle, estimateBytes,
   countryFromTrace, flagEmoji, GeoblockError, UnsupportedError, NotFoundError, numbersAreUnique, cuesToSrt,
 } from './ruvdl.js';
+import { frameFetch } from './bridge.js';
+
+// Every request to RÚV goes through a hidden sandboxed frame (see bridge.js)
+const ruvFetch = frameFetch(new URL('fetcher.html', import.meta.url).href);
 
 const REPO_URL = 'https://github.com/thrkll/ruv-dl';
 // The "add -dl to ruv.is" shortcut only works on this domain, so the tip only shows there
@@ -308,7 +312,7 @@ async function lookup(link) {
   try {
     // The episode list is optional: a single episode still works without it
     let episodes = [];
-    try { episodes = await getEpisodeList(programId); } catch { /* ignore */ }
+    try { episodes = await getEpisodeList(programId, { fetchFn: ruvFetch }); } catch { /* ignore */ }
 
     const firstId = episodeId || episodes[episodes.length - 1]?.id;
     if (!firstId) throw new NotFoundError();
@@ -332,7 +336,7 @@ async function lookup(link) {
 }
 
 async function loadEpisode(episodeId) {
-  const program = await getProgram(state.programId, episodeId);
+  const program = await getProgram(state.programId, episodeId, { fetchFn: ruvFetch });
   const episode = program.episodes[0];
   await loadQualities(episode.file, Number(episode.duration));
   state.program = program;
@@ -383,7 +387,7 @@ async function loadQualities(fileUrl, duration) {
   if (!isHls) {
     variants = [{ url: fileUrl, direct: true, height: 0, bandwidth: 0 }];
   } else {
-    const res = await fetch(fileUrl);
+    const res = await ruvFetch(fileUrl);
     if (res.status === 403) throw new GeoblockError();
     if (res.status === 404) throw new NotFoundError();
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -668,7 +672,7 @@ function saveBlob(blob, filename) {
 }
 
 async function downloadDirect(url, write, onProgress, signal) {
-  const res = await fetch(url, { signal });
+  const res = await ruvFetch(url, { signal });
   if (res.status === 403) throw new GeoblockError();
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const total = Number(res.headers.get('content-length')) || 0;
@@ -723,7 +727,7 @@ els.download.addEventListener('click', async () => {
     setStatus(els.status, 'preparing');
     // A number shared with other episodes would give several files the same S01E05
     const episode = numbersAreUnique(state.episodes) ? state.episode : { ...state.episode, number: null };
-    const extras = await getFileExtras(state.program, episode, { signal });
+    const extras = await getFileExtras(state.program, episode, { fetchFn: ruvFetch, signal });
     // The .srt is small, so it is saved before the video starts
     if (srt) await (extras.subtitles.length ? srt.save(cuesToSrt(extras.subtitles)) : srt.discard());
     startProgress();
@@ -731,7 +735,7 @@ els.download.addEventListener('click', async () => {
       await downloadDirect(variant.url, writer.write, onProgress, signal);
     } else {
       await downloadHls(variant.url, {
-        audioUrl: variant.audio, muxjs: window.muxjs, write: writer.write, onProgress, signal, ...extras,
+        audioUrl: variant.audio, muxjs: window.muxjs, write: writer.write, onProgress, signal, fetchFn: ruvFetch, ...extras,
       });
     }
     await writer.finish();

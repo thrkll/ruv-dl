@@ -1,0 +1,3 @@
+# The CSP in fetcher.html holds a hash of its inline script, so the bytes must
+# not change on checkout (CRLF would break the hash)
+web/fetcher.html text eol=lf
